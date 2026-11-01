@@ -21,8 +21,8 @@ void moveCube(Vector3 &current_position, const float speed, const float angle, c
 }
 
 int main() {
-    int screenWidth = 1000;
-    int screenHeight = 800;
+    int screenWidth = 1920;
+    int screenHeight = 1080;
 
     raylib::Window window(screenWidth, screenHeight, "raylib-cpp - basic window");
 
@@ -31,7 +31,7 @@ int main() {
     camera.position = {0.0f, 10.0f, 10.0f};
     camera.target = {0.0f, 0.0f, 0.0f};
     camera.up = {0.0f, 1.0f, 0.0f};
-    camera.fovy = 45.0f;
+    camera.fovy = 60.0f;
     camera.projection = CAMERA_PERSPECTIVE;
 
     float speed = 5.0f;
@@ -97,6 +97,14 @@ int main() {
         }
         if(IsKeyPressed(KEY_Z)) camera.target = {0.0f, 0.0f, 0.0f};
         if(IsKeyPressed(KEY_P)) path_preview = !path_preview;
+
+        const float camera_fovy_speed = 10 * GetFrameTime();
+        if(IsKeyDown(KEY_UP)) {
+            camera.fovy += camera_fovy_speed;
+        }
+        if(IsKeyDown(KEY_DOWN)) {
+            camera.fovy -= camera_fovy_speed;
+        }
         if(IsKeyPressed(KEY_C)) {
             int algoNr = selected_algorithm; 
             algoNr++;
@@ -105,6 +113,10 @@ int main() {
             }
             selected_algorithm = static_cast<Algorithm>(algoNr);
         }
+        // if(IsKeyDown(KEY_E)) {
+        //     camera.target.x += camera.position.x + 5;
+        //     camera.target.z += camera.position.z + 5;
+        // }
         
         if ( IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
@@ -245,7 +257,8 @@ int main() {
                     raylib::DrawText("Selected algorithm: Dijkstra (Press C to change)", 10, 130, 20, raylib::Color::Black());
                     break;
             }
-            
+            raylib::DrawText(TextFormat("Camera fovy: %f", camera.fovy), 10, 150, 20, raylib::Color::Black());
+            raylib::DrawText(TextFormat("Camera target: %f %f %f", camera.target.x, camera.target.y, camera.target.z), 10, 170, 20, raylib::Color::Black());
             DrawFPS(10, 40);
         EndDrawing();
     }
