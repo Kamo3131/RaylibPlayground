@@ -73,11 +73,11 @@ int main() {
     Ray ray = {0.0f, 0.0f, 0.0f};
     // RayCollision collision = {0.0f, 0.0f, 0.0f};
     // collision.hit = true;
-    SetTargetFPS(300);
+    SetTargetFPS(GetMonitorRefreshRate(GetCurrentMonitor()));
     EnableCursor();
     while (!window.ShouldClose())
     {
-        UpdateCamera(&camera, CAMERA_FIRST_PERSON);
+        UpdateCamera(&camera, CAMERA_FREE);
 
         ray = GetScreenToWorldRay(GetMousePosition(), camera);
         Vector3 temp_position_high = position_highlight;
@@ -128,16 +128,17 @@ int main() {
         if(IsKeyDown(KEY_E)) {
             const float alpha = 0.5f;
             camera.target = rotateCamera(camera, alpha);
+            camera.up = {0.0f, 1.0f, 0.0f};
 
         }
         if(IsKeyDown(KEY_Q)) {
             const float alpha = -0.5f;
             camera.target = rotateCamera(camera, alpha);
+            camera.up = {0.0f, 1.0f, 0.0f};
         }
         
         if ( IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
-            
             new_cube_position = {position_highlight.x, cube_size.y * 0.5f, position_highlight.z};
             std::cout << "{ " << cube_position.x << ", " << cube_position.z << " }, { " << new_cube_position.x << ", " << new_cube_position.z << " }\n";
             if (!path_preview)
@@ -159,7 +160,6 @@ int main() {
                     {new_cube_position.x, new_cube_position.z});
                     break;
                 }
-
 
                 std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
                 elapsed_time = std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count();
@@ -208,7 +208,6 @@ int main() {
                 graph.addBlockade({blockade_position.x, blockade_position.z}, blockade_size.x, blockade_size.z);
             }
         }
-        
 
         if (moving) 
         {
@@ -243,7 +242,7 @@ int main() {
             BeginMode3D(camera);
                 DrawCubeV(cube_position, cube_size, raylib::Color::Red());
                 DrawCubeWiresV(cube_position, cube_size, raylib::Color::Maroon());
-                DrawSphere(camera.target, 0.1f, raylib::Color::Red());
+                // DrawSphere(camera.target, 0.1f, raylib::Color::Red());
                 for(const Blockade& b : blockades)
                 {
                     b.Draw();
@@ -277,6 +276,7 @@ int main() {
             }
             raylib::DrawText(TextFormat("Camera fovy: %f", camera.fovy), 10, 150, 20, raylib::Color::Black());
             raylib::DrawText(TextFormat("Camera target: %f %f %f", camera.target.x, camera.target.y, camera.target.z), 10, 170, 20, raylib::Color::Black());
+            raylib::DrawText(TextFormat("Camera up: %f %f %f", camera.up.x, camera.up.y, camera.up.z), 10, 190, 20, raylib::Color::Black());
             DrawFPS(10, 40);
         EndDrawing();
     }
