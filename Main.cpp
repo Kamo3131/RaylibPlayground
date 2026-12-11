@@ -7,6 +7,8 @@
 #include "Dijkstra.hpp"
 #include <chrono>
 #include "Utility.hpp"
+#include "Resolution.hpp"
+#include <functional>
 
 enum Algorithm {
   AStar = 0,
@@ -33,11 +35,28 @@ Vector3 rotateCamera(const Camera3D & camera, const float deg) {
     return {x, camera.target.y, z};
 }
 int main() {
+    // int screenWidth = GetScreenWidth();
+    // int screenHeight = GetScreenHeight();
     int screenWidth = 1920;
     int screenHeight = 1080;
 
-    raylib::Window window(screenWidth, screenHeight, "raylib-cpp - basic window");
 
+    raylib::Window window(screenWidth, screenHeight, "raylib-cpp - basic window");
+    std::vector<Resolution> availableRes = {};
+    Resolution selectedRes;
+    // std::cout << GetMonitorWidth(GetCurrentMonitor()) << " " << GetMonitorHeight(GetCurrentMonitor()) << std::endl;
+    for (const auto & r : resolutions)
+    {
+        if(r.width < GetMonitorWidth(GetCurrentMonitor()) && r.height < GetMonitorHeight(GetCurrentMonitor()))
+        {
+            availableRes.push_back(r);
+        }
+        if(r.width == screenWidth && r.height == screenHeight)
+        {
+            selectedRes = r;
+        }
+    }
+    std::sort(availableRes.begin(), availableRes.end());
     // SetWindowPosition(0, 0);
     Camera3D camera = {};
     camera.position = {0.0f, 10.0f, 10.0f};
@@ -51,6 +70,7 @@ int main() {
     float last_distance = 0.0f;
     bool moving = false;
     bool path_preview = false;
+    bool menu = false;
     Algorithm selected_algorithm = Algorithm::AStar;
 
     Vector3 cube_size = {1.0f, 1.0f, 1.0f};
@@ -75,165 +95,179 @@ int main() {
     // collision.hit = true;
     SetTargetFPS(GetMonitorRefreshRate(GetCurrentMonitor()));
     EnableCursor();
+    
     while (!window.ShouldClose())
     {
-        UpdateCamera(&camera, CAMERA_FREE);
+        if(!menu) {
+                UpdateCamera(&camera, CAMERA_FREE);
 
-        ray = GetScreenToWorldRay(GetMousePosition(), camera);
-        Vector3 temp_position_high = position_highlight;
-        position_highlight = {roundToSecond((-ray.position.y * ray.direction.x / ray.direction.y)+ray.position.x), 0.0f, roundToSecond((-ray.position.y * ray.direction.z / ray.direction.y)+ray.position.z)};
-        if(path_preview && !(temp_position_high.x == position_highlight.x 
-            && temp_position_high.y == position_highlight.y 
-            && temp_position_high.z == position_highlight.z)) 
-            {
-            if(!moving) {
-                active_move = 0;
-            }
-            path_high.clear();
+            
 
-            switch (selected_algorithm)
+            ray = GetScreenToWorldRay(GetMousePosition(), camera);
+            Vector3 temp_position_high = position_highlight;
+            position_highlight = {roundToSecond((-ray.position.y * ray.direction.x / ray.direction.y)+ray.position.x), 0.0f, roundToSecond((-ray.position.y * ray.direction.z / ray.direction.y)+ray.position.z)};
+            if(path_preview && !(temp_position_high.x == position_highlight.x 
+                && temp_position_high.y == position_highlight.y 
+                && temp_position_high.z == position_highlight.z)) 
                 {
-                case AStar:
-                    path_high = aStar<Point, GridGraph<Point>, std::vector<Point>>(
-                        graph,
-                        {roundToSecond(cube_position.x), roundToSecond(cube_position.z)},
-                        {position_highlight.x, position_highlight.z});
-                    break;
-                case Dijkstra:
-                    path_high = dijkstra<Point, GridGraph<Point>, std::vector<Point>>(
-                        graph,
-                        {roundToSecond(cube_position.x), roundToSecond(cube_position.z)},
-                        {position_highlight.x, position_highlight.z});
-                    break;
+                if(!moving) {
+                    active_move = 0;
                 }
-        }
-        if(IsKeyPressed(KEY_Z)) camera.target = {0.0f, 0.0f, 0.0f};
-        if(IsKeyPressed(KEY_P)) path_preview = !path_preview;
+                path_high.clear();
 
-        const float camera_fovy_speed = 10 * GetFrameTime();
-        if(IsKeyDown(KEY_UP)) {
-            camera.fovy += camera_fovy_speed;
-        }
-        if(IsKeyDown(KEY_DOWN)) {
-            camera.fovy -= camera_fovy_speed;
-        }
-        if(IsKeyPressed(KEY_C)) {
-            int algoNr = selected_algorithm; 
-            algoNr++;
-            if (Algorithm::NumberOfAlgorithms == algoNr) {
-                algoNr = 0;
-            }
-            selected_algorithm = static_cast<Algorithm>(algoNr);
-        }
-        if(IsKeyDown(KEY_E)) {
-            const float alpha = 0.5f;
-            camera.target = rotateCamera(camera, alpha);
-            camera.up = {0.0f, 1.0f, 0.0f};
-
-        }
-        if(IsKeyDown(KEY_Q)) {
-            const float alpha = -0.5f;
-            camera.target = rotateCamera(camera, alpha);
-            camera.up = {0.0f, 1.0f, 0.0f};
-        }
-        
-        if ( IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
-        {
-            new_cube_position = {position_highlight.x, cube_size.y * 0.5f, position_highlight.z};
-            std::cout << "{ " << cube_position.x << ", " << cube_position.z << " }, { " << new_cube_position.x << ", " << new_cube_position.z << " }\n";
-            if (!path_preview)
-            {
-                moves.clear();
-                std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
                 switch (selected_algorithm)
-                {
-                case AStar:
-                    moves = aStar<Point, GridGraph<Point>, std::vector<Point>>(
-                    graph,
-                    {roundToSecond(cube_position.x), roundToSecond(cube_position.z)},
-                    {new_cube_position.x, new_cube_position.z});
-                    break;
-                case Dijkstra:
-                    moves = dijkstra<Point, GridGraph<Point>, std::vector<Point>>(
-                    graph,
-                    {roundToSecond(cube_position.x), roundToSecond(cube_position.z)},
-                    {new_cube_position.x, new_cube_position.z});
-                    break;
-                }
-
-                std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
-                elapsed_time = std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count();
+                    {
+                    case AStar:
+                        path_high = aStar<Point, GridGraph<Point>, std::vector<Point>>(
+                            graph,
+                            {roundToSecond(cube_position.x), roundToSecond(cube_position.z)},
+                            {position_highlight.x, position_highlight.z});
+                        break;
+                    case Dijkstra:
+                        path_high = dijkstra<Point, GridGraph<Point>, std::vector<Point>>(
+                            graph,
+                            {roundToSecond(cube_position.x), roundToSecond(cube_position.z)},
+                            {position_highlight.x, position_highlight.z});
+                        break;
+                    }
             }
-            else
+            if(IsKeyPressed(KEY_Z)) camera.target = {0.0f, 0.0f, 0.0f};
+            if(IsKeyPressed(KEY_P)) path_preview = !path_preview;
+
+            const float camera_fovy_speed = 10 * GetFrameTime();
+            if(IsKeyDown(KEY_UP)) 
             {
-                moves = std::move(path_high);
+                camera.fovy += camera_fovy_speed;
+            }
+            if(IsKeyDown(KEY_DOWN)) 
+            {
+                camera.fovy -= camera_fovy_speed;
+            }
+            if(IsKeyPressed(KEY_C)) 
+            {
+                int algoNr = selected_algorithm; 
+                algoNr++;
+                if (Algorithm::NumberOfAlgorithms == algoNr) {
+                    algoNr = 0;
+                }
+                selected_algorithm = static_cast<Algorithm>(algoNr);
+            }
+            if(IsKeyDown(KEY_E)) 
+            {
+                const float alpha = 0.5f;
+                camera.target = rotateCamera(camera, alpha);
+                camera.up = {0.0f, 1.0f, 0.0f};
+
+            }
+            if(IsKeyDown(KEY_Q)) 
+            {
+                const float alpha = -0.5f;
+                camera.target = rotateCamera(camera, alpha);
+                camera.up = {0.0f, 1.0f, 0.0f};
             }
 
-            if (moves.size() > 0) {    
-                for(int i = 0; i < moves.size(); ++i) {
-                    std::cout << "( "<<moves.at(i).x << ", " << moves.at(i).z << ") ";
+            if ( IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+            {
+                new_cube_position = {position_highlight.x, cube_size.y * 0.5f, position_highlight.z};
+                std::cout << "{ " << cube_position.x << ", " << cube_position.z << " }, { " << new_cube_position.x << ", " << new_cube_position.z << " }\n";
+                if (!path_preview)
+                {
+                    moves.clear();
+                    std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
+                    switch (selected_algorithm)
+                    {
+                    case AStar:
+                        moves = aStar<Point, GridGraph<Point>, std::vector<Point>>(
+                        graph,
+                        {roundToSecond(cube_position.x), roundToSecond(cube_position.z)},
+                        {new_cube_position.x, new_cube_position.z});
+                        break;
+                    case Dijkstra:
+                        moves = dijkstra<Point, GridGraph<Point>, std::vector<Point>>(
+                        graph,
+                        {roundToSecond(cube_position.x), roundToSecond(cube_position.z)},
+                        {new_cube_position.x, new_cube_position.z});
+                        break;
+                    }
+
+                    std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
+                    elapsed_time = std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count();
                 }
-                std::cout << std::endl;
-                active_move = 1;
-                Point first_move = moves.at(active_move);
-                movement_position = {first_move.x, cube_position.y, first_move.z};
+                else
+                {
+                    moves = std::move(path_high);
+                }
 
-                move_angle = std::atan2f(movement_position.z - cube_position.z, movement_position.x - cube_position.x);
-                moving = true;
+                if (moves.size() > 0) {    
+                    for(int i = 0; i < moves.size(); ++i) {
+                        std::cout << "( "<<moves.at(i).x << ", " << moves.at(i).z << ") ";
+                    }
+                    std::cout << std::endl;
+                    active_move = 1;
+                    Point first_move = moves.at(active_move);
+                    movement_position = {first_move.x, cube_position.y, first_move.z};
 
+                    move_angle = std::atan2f(movement_position.z - cube_position.z, movement_position.x - cube_position.x);
+                    moving = true;
+
+                    float x = movement_position.x - cube_position.x;
+                    float z = movement_position.z - cube_position.z;
+                    last_distance = std::sqrtf(x * x + z * z);
+                }
+                else
+                {
+                    moving = false;
+                    
+                }
+            }
+            if (!moving && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))
+            {
+                const Vector3 blockade_position = {position_highlight.x, blockade_size.y * 0.5f, position_highlight.z};
+                bool temp = false;
+                for (const Blockade& b : blockades) {
+                    if(b.PositionIntersects(blockade_position, blockade_size))
+                    {
+                        temp = true;
+                        break;
+                    }
+                }
+                if (!temp) 
+                {
+                    blockades.emplace_back(blockade_position, blockade_size, raylib::Color::DarkGray());
+                    graph.addBlockade({blockade_position.x, blockade_position.z}, blockade_size.x, blockade_size.z);
+                }
+            }
+
+            if (moving) 
+            {
+                const float frame_time = GetFrameTime();
                 float x = movement_position.x - cube_position.x;
                 float z = movement_position.z - cube_position.z;
-                last_distance = std::sqrtf(x * x + z * z);
-            }
-            else
-            {
-                moving = false;
-                
+                float distance = std::sqrtf(x * x + z * z);
+
+                if ((distance <= speed * frame_time || last_distance + 0.5f < distance)) 
+                {
+                    cube_position = {movement_position.x, movement_position.y, movement_position.z};
+                    if (active_move >= (moves.size() - 1)) {
+                        moving = false;
+                    }
+                    else 
+                    {
+                        active_move++;
+                        Point next_move = moves.at(active_move);
+                        movement_position = {next_move.x, cube_position.y, next_move.z};
+                        move_angle = std::atan2f(movement_position.z - cube_position.z, movement_position.x - cube_position.x); 
+                    }
+                }
+                if (moving)
+                {
+                    moveCube(cube_position, speed, move_angle, frame_time);
+                }
             }
         }
-        if (!moving && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))
+        if(IsKeyPressed(KEY_M))
         {
-            const Vector3 blockade_position = {position_highlight.x, blockade_size.y * 0.5f, position_highlight.z};
-            bool temp = false;
-            for (const Blockade& b : blockades) {
-                if(b.PositionIntersects(blockade_position, blockade_size))
-                {
-                    temp = true;
-                    break;
-                }
-            }
-            if (!temp) 
-            {
-                blockades.emplace_back(blockade_position, blockade_size, raylib::Color::DarkGray());
-                graph.addBlockade({blockade_position.x, blockade_position.z}, blockade_size.x, blockade_size.z);
-            }
-        }
-
-        if (moving) 
-        {
-            const float frame_time = GetFrameTime();
-            float x = movement_position.x - cube_position.x;
-            float z = movement_position.z - cube_position.z;
-            float distance = std::sqrtf(x * x + z * z);
-
-            if ((distance <= speed * frame_time || last_distance + 0.5f < distance)) 
-            {
-                cube_position = {movement_position.x, movement_position.y, movement_position.z};
-                if (active_move >= (moves.size() - 1)) {
-                    moving = false;
-                }
-                else 
-                {
-                    active_move++;
-                    Point next_move = moves.at(active_move);
-                    movement_position = {next_move.x, cube_position.y, next_move.z};
-                    move_angle = std::atan2f(movement_position.z - cube_position.z, movement_position.x - cube_position.x); 
-                }
-            }
-            if (moving)
-            {
-                moveCube(cube_position, speed, move_angle, frame_time);
-            }
+            menu = !menu;
         }
         BeginDrawing();
 
@@ -278,6 +312,24 @@ int main() {
             raylib::DrawText(TextFormat("Camera target: %f %f %f", camera.target.x, camera.target.y, camera.target.z), 10, 170, 20, raylib::Color::Black());
             raylib::DrawText(TextFormat("Camera up: %f %f %f", camera.up.x, camera.up.y, camera.up.z), 10, 190, 20, raylib::Color::Black());
             DrawFPS(10, 40);
+
+            if (menu) 
+            {
+                DrawRectangle(GetScreenWidth() - 380, 0, GetScreenWidth(), GetScreenHeight(), raylib::Color::Gray());
+                int posY = 40;
+                const int rsize = 20;
+                const int panelWidth = 250;
+                const int xPadding = 20;
+                for(auto & r : availableRes) 
+                {
+                    if (selectedRes.id == r.id) {
+                        const int selectSize = 200;
+                        DrawRectangle(GetScreenWidth() - panelWidth - xPadding, posY, selectSize+rsize, rsize, raylib::Color::White());
+                    }
+                    raylib::DrawText(TextFormat("%s (%s)", r.name.c_str(), r.ratio.c_str()), GetScreenWidth() - panelWidth, posY, rsize, raylib::Color::Black());
+                    posY += 20;
+                }
+            }
         EndDrawing();
     }
     return 0;
