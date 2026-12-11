@@ -9,6 +9,7 @@
 #include "Utility.hpp"
 #include "Resolution.hpp"
 #include <functional>
+#include "ResolutionsMenu.hpp"
 
 enum Algorithm {
   AStar = 0,
@@ -42,21 +43,7 @@ int main() {
 
 
     raylib::Window window(screenWidth, screenHeight, "raylib-cpp - basic window");
-    std::vector<Resolution> availableRes = {};
-    Resolution selectedRes;
-    // std::cout << GetMonitorWidth(GetCurrentMonitor()) << " " << GetMonitorHeight(GetCurrentMonitor()) << std::endl;
-    for (const auto & r : resolutions)
-    {
-        if(r.width < GetMonitorWidth(GetCurrentMonitor()) && r.height < GetMonitorHeight(GetCurrentMonitor()))
-        {
-            availableRes.push_back(r);
-        }
-        if(r.width == screenWidth && r.height == screenHeight)
-        {
-            selectedRes = r;
-        }
-    }
-    std::sort(availableRes.begin(), availableRes.end());
+    ResolutionsMenu resMenu(screenWidth, screenHeight);
     // SetWindowPosition(0, 0);
     Camera3D camera = {};
     camera.position = {0.0f, 10.0f, 10.0f};
@@ -315,20 +302,7 @@ int main() {
 
             if (menu) 
             {
-                DrawRectangle(GetScreenWidth() - 380, 0, GetScreenWidth(), GetScreenHeight(), raylib::Color::Gray());
-                int posY = 40;
-                const int rsize = 20;
-                const int panelWidth = 250;
-                const int xPadding = 20;
-                for(auto & r : availableRes) 
-                {
-                    if (selectedRes.id == r.id) {
-                        const int selectSize = 200;
-                        DrawRectangle(GetScreenWidth() - panelWidth - xPadding, posY, selectSize+rsize, rsize, raylib::Color::White());
-                    }
-                    raylib::DrawText(TextFormat("%s (%s)", r.name.c_str(), r.ratio.c_str()), GetScreenWidth() - panelWidth, posY, rsize, raylib::Color::Black());
-                    posY += 20;
-                }
+                resMenu.DrawMenu();
             }
         EndDrawing();
     }

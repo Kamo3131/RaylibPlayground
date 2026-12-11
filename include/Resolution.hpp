@@ -13,7 +13,7 @@ struct Resolution
 
     inline bool operator<(const Resolution& other) const 
     {
-        return width < other.width && height < other.height;
+        return width < other.width && height < other.height || width * height < other.width * other.height;
     }
 };
 
