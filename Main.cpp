@@ -20,6 +20,18 @@ void moveCube(Vector3 &current_position, const float speed, const float angle, c
     current_position.x += speed * frame_time * std::cos(angle);
 }
 
+Vector3 rotateCamera(const Camera3D & camera, const float deg) {
+    float dx = camera.target.x - camera.position.x;
+    float dz = camera.target.z - camera.position.z;
+    float rad = deg * PI / 180.0f;
+
+    float s = std::sinf(rad);
+    float c = std::cosf(rad);
+
+    float x = camera.position.x + dx * c - dz * s;
+    float z = camera.position.z + dx * s + dz * c;
+    return {x, camera.target.y, z};
+}
 int main() {
     int screenWidth = 1920;
     int screenHeight = 1080;
@@ -113,10 +125,15 @@ int main() {
             }
             selected_algorithm = static_cast<Algorithm>(algoNr);
         }
-        // if(IsKeyDown(KEY_E)) {
-        //     camera.target.x += camera.position.x + 5;
-        //     camera.target.z += camera.position.z + 5;
-        // }
+        if(IsKeyDown(KEY_E)) {
+            const float alpha = 0.5f;
+            camera.target = rotateCamera(camera, alpha);
+
+        }
+        if(IsKeyDown(KEY_Q)) {
+            const float alpha = -0.5f;
+            camera.target = rotateCamera(camera, alpha);
+        }
         
         if ( IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
         {
@@ -226,6 +243,7 @@ int main() {
             BeginMode3D(camera);
                 DrawCubeV(cube_position, cube_size, raylib::Color::Red());
                 DrawCubeWiresV(cube_position, cube_size, raylib::Color::Maroon());
+                DrawSphere(camera.target, 0.1f, raylib::Color::Red());
                 for(const Blockade& b : blockades)
                 {
                     b.Draw();
